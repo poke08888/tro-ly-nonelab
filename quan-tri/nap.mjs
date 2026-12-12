@@ -1,4 +1,4 @@
-// Đọc một thư mục tri thức thành các đoạn để nạp vào kho.
+// Đọc một thư mục tri thức thành các đoạn để đóng gói. Che khoá và mật khẩu lỡ nằm trong tài liệu.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 
@@ -32,8 +32,8 @@ export function catDoan(chu, ten) {
 
 const ngayTrong = (s) => /(20\d\d-\d\d-\d\d)/.exec(s)?.[1] ?? null
 
-/** → [{ nguon, doan: [...] }] */
-export function docThuMuc(goc, { loai, phamVi }) {
+/** → [{ loai, tieuDe, noiDung, nguon, ngay }] */
+export function docThuMuc(goc, loai) {
   const ra = []
   const di = (d) => {
     for (const f of readdirSync(d).sort()) {
@@ -44,7 +44,7 @@ export function docThuMuc(goc, { loai, phamVi }) {
       let cap
       if (/\.jsonl$/i.test(f)) cap = tho.split('\n').filter((l) => l.trim()).map((l) => { let o; try { o = JSON.parse(l) } catch { return null } const ng = ngayTrong(JSON.stringify(o)); return [`${ten}${ng ? ` ${ng}` : ''}`, Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n'), ng] }).filter(Boolean)
       else { const h1 = /\.md$/i.test(f) && /^#\s+(.+)/m.exec(tho)?.[1]?.trim(); cap = catDoan(tho, h1 || ten).map(([t, x]) => [t, x, ngayTrong(f) ?? ngayTrong(t)]) }
-      if (cap.length) ra.push({ nguon, doan: cap.map(([tieuDe, noiDung, ngay]) => ({ loai, phamVi, tieuDe: tieuDe.slice(0, 200), noiDung, ngay })) })
+      ra.push(...cap.map(([tieuDe, noiDung, ngay]) => ({ loai, tieuDe: tieuDe.slice(0, 200), noiDung, nguon: `${loai}/${nguon}`, ngay })))
     }
   }
   di(goc); return ra

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 export const homNay = (t = Date.now()) => new Date(t + 7 * 3600_000).toISOString().slice(0, 10)
 const cong = (d, n) => new Date(Date.parse(d) + n * 86400_000).toISOString().slice(0, 10)
+const TEN = { moc: 'Mộc', 'la-xanh': 'Lá Xanh', 'bar-dem': 'Bar Đêm' }
 const SHOP = [{ id: 1, platform: 'tiktok', brand: 'moc', ten: 'Mộc TikTok' }, { id: 2, platform: 'shopee', brand: 'moc', ten: 'Mộc Shopee' }, { id: 3, platform: 'tiktok', brand: 'la-xanh', ten: 'Lá Xanh TikTok' }]
 const SP = [
   { id: 'P1', ten: 'Sữa tắm Mộc 500ml', gia: 200_000, shop: { 1: 100, 2: 150 } },
@@ -51,7 +52,7 @@ const CHUNG = { period: S('yesterday | 7d | 30d | custom'), start: S('YYYY-MM-DD
 const TOOL = [
   ['list_brands_shops', 'Danh sách thương hiệu và shop.', {}], ['overview', 'Tổng quan theo kỳ: GMV, đơn, quảng cáo, huỷ, so kỳ trước cùng độ dài.', CHUNG],
   ['daily_series', 'GMV, đơn, quảng cáo theo từng ngày.', CHUNG], ['top_products', 'Sản phẩm bán chạy theo kỳ, kèm kỳ trước.', CHUNG],
-  ['freshness', 'Dữ liệu cập nhật tới lúc nào.', {}], ['sql_schema', 'Lược đồ bảng cho run_sql.', {}], ['run_sql', 'Một câu SELECT/WITH chỉ đọc, tối đa 200 dòng.', { sql: S('Câu SQL') }],
+  ['hourly', 'Số HÔM NAY tới giờ này, so cùng giờ hôm qua, theo từng thương hiệu.', { brand: CHUNG.brand }], ['freshness', 'Dữ liệu cập nhật tới lúc nào.', {}], ['kpi', 'Mục tiêu tháng và thực đạt.', { brand: CHUNG.brand }], ['sql_schema', 'Lược đồ bảng cho run_sql.', {}], ['run_sql', 'Một câu SELECT/WITH chỉ đọc, tối đa 200 dòng.', { sql: S('Câu SQL') }],
 ]
 
 export function taoNguonMau({ khoa, nay = homNay() }) {
@@ -63,15 +64,17 @@ export function taoNguonMau({ khoa, nay = homNay() }) {
   const chay = {
     list_brands_shops: () => ({ shops: SHOP, ghi_chu: 'Set quà Bar Đêm bán trong shop Mộc TikTok nhưng thuộc bar-dem' }),
     overview: (a) => { const [t, d] = ky(a, nay); return { ky_nay: tong(t, d, a), ky_truoc: tong(...truoc(t, d), a) } },
-    daily_series: (a) => { const [t, d] = ky(a, nay); const ra = []; for (let x = t; x <= d; x = cong(x, 1)) ra.push({ ngay: x, ...tong(x, x, a), tu: undefined, den: undefined }); return ra },
+    daily_series: (a) => { const [t, d] = ky(a, nay); const ra = []; for (let x = t; x <= d; x = cong(x, 1)) { const n = tong(x, x, a); ra.push({ date: x, gmv: n.gmv, orders: n.don, ads: n.ads }) } return { series: ra } },
+    hourly: () => ({ date: nay, byBrand: Object.entries(TEN).map(([key, name]) => { const q = tong(cong(nay, -1), cong(nay, -1), { brand: key }); return { key, name, gmv: Math.round(q.gmv * 0.5), orders: Math.round(q.don * 0.5), prevGmv: Math.round(q.gmv * 0.5) } }) }),
+    kpi: (a) => { const t = tong(`${nay.slice(0, 8)}01`, cong(nay, -1), a); return { targetMonth: 2_000_000_000, actualMonth: t.gmv, note: 'mục tiêu giả' } },
     top_products: (a) => { const [t, d] = ky(a, nay); const g = (tu, den) => Object.groupBy(dong(tu, den, a), (r) => `${r.name} | ${r.platform}`); const n = g(t, d), tr = g(...truoc(t, d)); const c = (l) => (l ?? []).reduce((x, r) => x + r.gmv, 0); return Object.keys({ ...n, ...tr }).map((k) => ({ san_pham: k, gmv: c(n[k]), gmv_ky_truoc: c(tr[k]) })).sort((x, y) => y.gmv - x.gmv) },
-    freshness: () => ({ du_lieu_toi: `${cong(nay, -1)} 23:59`, tre_phut: 5 }),
+    freshness: () => ({ worstMin: 5, shopCount: SHOP.length }),
     sql_schema: () => "daily_data(shop_id,platform,date,data JSON: gmv,orders,ads,cancelled) · product_daily(shop_id,platform,product_id,date,brand,data JSON: name,gmv,orders,unitsSold,impressions) · ton_kho(date,platform,product_id,name,ton). Đọc JSON bằng json_extract(data,'$.gmv').",
     run_sql: (a) => { if (!/^\s*(select|with)\b/i.test(a.sql ?? '') || /;\s*\S/.test(a.sql) || /\b(insert|update|delete|drop|alter|create|attach|pragma)\b/i.test(a.sql)) return { error: 'Chỉ cho phép một câu SELECT / WITH' }; return { rows: db.prepare(`SELECT * FROM (${a.sql.replace(/;\s*$/, '')}) LIMIT 200`).all() } },
   }
   const sv = http.createServer(async (req, res) => {
     const tra = (ma, o) => { res.writeHead(ma, { 'Content-Type': 'application/json' }); res.end(o ? JSON.stringify(o) : '') }
-    if (req.headers.authorization !== `Bearer ${khoa}`) return tra(401, { error: 'sai khoá' })
+    if (khoa !== '*' && req.headers.authorization !== `Bearer ${khoa}`) return tra(401, { error: 'sai khoá' })
     let b = ''; for await (const c of req) b += c
     const m = JSON.parse(b); if (m.id == null) return tra(202)
     const ok = (r) => tra(200, { jsonrpc: '2.0', id: m.id, result: r })
@@ -84,18 +87,8 @@ export function taoNguonMau({ khoa, nay = homNay() }) {
   return Object.assign(sv, { goi, tong, db })
 }
 
-// Chạy cả bộ mẫu trên máy: nguồn giả + cổng thật + một người dùng thử.
+// node thu/nguon-mau.mjs : chạy riêng nguồn giả để thử cài bộ này mà không cần hệ thống thật.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { moKho } = await import('../src/kho.mjs'); const { taoMayChu } = await import('../src/may-chu.mjs'); const { docThuMuc } = await import('../src/nap.mjs')
-  const CONG = Number(process.env.CONG ?? 8885)
-  const khoa = 'khoa_mau_chi_de_thu_tren_may_0123456789'
-  const nguon = taoNguonMau({ khoa }); await new Promise((r) => nguon.listen(0, '127.0.0.1', r))
-  const kho = moKho(':memory:', { khoaChu: '0'.repeat(64) })
-  const { duongDan, matKhau } = await kho.themNguoi({ ten: 'Người thử', khoaGoc: khoa })
-  for (const { nguon: ng, doan } of docThuMuc(new URL('./tri-thuc', import.meta.url).pathname, { loai: 'luat', phamVi: 'cong_ty' })) kho.napNguon(ng, doan)
-  const goc = `http://127.0.0.1:${CONG}`
-  taoMayChu({ kho, goc, gocUrl: `http://127.0.0.1:${nguon.address().port}/` }).listen(CONG, '127.0.0.1', () => {
-    console.log(`Bản mẫu (số giả).\nLink riêng: ${goc}/m/${duongDan}/mcp\nMật khẩu  : ${matKhau}`)
-    if (process.env.THE_THU === '1') console.log(`Thẻ thử   : ${kho.capThe({ ho: 'thu', nguoi: 1, khach: 'thu' }).vao}`)
-  })
+  const khoa = process.env.KHOA ?? 'khoa_mau'
+  const sv = taoNguonMau({ khoa }); sv.listen(Number(process.env.CONG ?? 8885), '127.0.0.1', () => console.log(`Nguồn số giả: http://127.0.0.1:${sv.address().port}/`))
 }

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "tro-ly": { "command": "node", "args": ["ung-dung/mcp.mjs"] }
+  }
+}

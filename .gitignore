@@ -1,6 +1,8 @@
 ket-qua/*
 !ket-qua/.gitkeep
-du-lieu/
+*.goi
+!goi/tri-thuc.goi
+so.json
 *.db
 *.db-*
 .env
