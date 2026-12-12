@@ -1,0 +1,11 @@
+ket-qua/*
+!ket-qua/.gitkeep
+du-lieu/
+*.db
+*.db-*
+.env
+.env.*
+!.env.mau
+.claude/settings.local.json
+.DS_Store
+node_modules/

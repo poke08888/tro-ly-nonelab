@@ -1,0 +1,5 @@
+src/**/*.test.mjs
+test
+mau
+du-lieu
+.env*

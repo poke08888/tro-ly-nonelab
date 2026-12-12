@@ -1,0 +1,15 @@
+services:
+  cong:
+    build: .
+    container_name: tro-ly-cong
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:8885:8885"]   # chỉ nginx trên cùng máy gọi được
+    volumes: ["du-lieu:/du-lieu"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+volumes:
+  du-lieu:
