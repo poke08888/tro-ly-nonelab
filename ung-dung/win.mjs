@@ -7,7 +7,7 @@ import { BO, NHA } from './nha.mjs'
 
 export const WIN = process.platform === 'win32'
 const HE = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')
-const ps = (lenh, them = {}) => spawnSync(join(HE, 'WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-Command', lenh], { encoding: 'utf8', windowsHide: true, env: { ...process.env, ...them } })
+const ps = (lenh, them = {}, an = true) => spawnSync(join(HE, 'WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-Command', lenh], { encoding: 'utf8', windowsHide: an, env: { ...process.env, ...them } })
 
 /** Node không chạy thẳng được file .cmd mà npm tạo, nên đọc xem nó gọi gì rồi gọi thẳng cái đó. Trả [chương trình, tham số đứng trước]. */
 export function lenhThat(p) {
@@ -41,8 +41,9 @@ $b = New-Object Windows.Forms.Button -Property @{ Text = 'OK'; DialogResult = 'O
 $f.Controls.AddRange(@($n, $o, $b)); $f.AcceptButton = $b
 $f.Add_Shown({ $f.Activate(); $o.Focus() })
 if ($f.ShowDialog() -eq 'OK') { [Console]::Out.Write($o.Text) } else { exit 1 }`
+// windowsHide làm Windows ẩn luôn cửa sổ đầu tiên của tiến trình, tức là ẩn chính hộp thoại, nên ở đây phải tắt.
 export function hopMatKhau() {
-  const r = ps(PS_HOP, { TL_TIEU_DE: 'Trợ lý Nonelab', TL_ND: 'Dán mật khẩu gói (5 nhóm chữ, kể cả dấu gạch)' })
+  const r = ps(PS_HOP, { TL_TIEU_DE: 'Trợ lý Nonelab', TL_ND: 'Dán mật khẩu gói (5 nhóm chữ, kể cả dấu gạch)' }, false)
   if (r.status !== 0) throw new Error(`Chưa nhận được mật khẩu: hộp thoại bị đóng hoặc không mở được. ${(r.stderr ?? '').trim().slice(0, 200)}`.trim())
   return r.stdout.trim()
 }

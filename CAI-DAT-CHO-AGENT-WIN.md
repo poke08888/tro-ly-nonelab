@@ -32,9 +32,9 @@ Get-ChildItem "$HOME\Downloads\*.goi" -ErrorAction SilentlyContinue | Select-Obj
 - Số build dưới 17763, hoặc Windows 32 bit: dừng, cần nâng Windows trước.
 - Chưa thấy file `.goi`: nhờ người dùng tải file gói Kevin gửi về Downloads, rồi làm tiếp các bước khác trong lúc chờ.
 
-## Bước 2. Git và Node.js 22.13 trở lên
+## Bước 2. Git và Node.js 22.16 trở lên
 
-Chỉ cài cái còn thiếu. Node có sẵn nhưng cũ hơn 22.13 thì cài lại bằng đúng lệnh dưới. Báo trước: "Windows sẽ hỏi quyền cài, anh/chị bấm Yes."
+Chỉ cài cái còn thiếu. Node có sẵn nhưng cũ hơn 22.16 thì cài lại bằng đúng lệnh dưới. Báo trước: "Windows sẽ hỏi quyền cài, anh/chị bấm Yes."
 
 ```powershell
 winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements

@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "description": "Trợ lý số liệu chạy trên máy của từng người, não là Claude Code hoặc Codex",
-  "engines": { "node": ">=22.13" },
+  "engines": { "node": ">=22.16" },
   "scripts": { "test": "node --test \"thu/*.test.mjs\"", "cham": "node de-thi/cham.mjs" }
 }

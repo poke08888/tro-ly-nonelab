@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline/promises'
 import { Writable } from 'node:stream'
 
 const [x, y] = process.versions.node.split('.').map(Number)
-if (x < 22 || (x === 22 && y < 13)) { console.error(`Cần Node.js 22.13 trở lên, máy đang có ${process.versions.node}. Tải bản LTS ở https://nodejs.org rồi chạy lại.`); process.exit(1) }
+if (x < 22 || (x === 22 && y < 16)) { console.error(`Cần Node.js 22.16 trở lên, máy đang có ${process.versions.node}. Tải bản LTS ở https://nodejs.org rồi chạy lại.`); process.exit(1) }
 const { mo } = await import('./ung-dung/goi.mjs'), { BO, docCauHinh, DUONG_KHO, ghiCauHinh, NHA, urlHopLe } = await import('./ung-dung/nha.mjs')
 const { moKho } = await import('./ung-dung/kho.mjs'), { timNao } = await import('./ung-dung/nao.mjs'), { taoNguon } = await import('./ung-dung/nguon.mjs'), { hopMatKhau, lenhCmd, themPath, WIN } = await import('./ung-dung/win.mjs')
 

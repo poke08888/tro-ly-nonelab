@@ -7,7 +7,7 @@ Repo này chỉ có chương trình, không có số liệu hay mật khẩu.
 ## Bạn cần có
 
 - File gói cá nhân (đuôi `.goi`) tải từ link riêng, và mật khẩu riêng được gửi qua kênh khác.
-- [Node.js](https://nodejs.org) bản LTS, từ 22.13 trở lên.
+- [Node.js](https://nodejs.org) bản LTS, từ 22.16 trở lên.
 - [Claude Code](https://code.claude.com/docs) đăng nhập bằng gói Claude của bạn. Codex cũng dùng được.
 
 Muốn nhờ Claude hoặc Codex cài giúp thì đưa nó file [CAI-DAT-CHO-AGENT.md](CAI-DAT-CHO-AGENT.md) (máy Mac) hoặc [CAI-DAT-CHO-AGENT-WIN.md](CAI-DAT-CHO-AGENT-WIN.md) (Windows).

@@ -1,4 +1,4 @@
-// Kho trên máy: tri thức, điều đã dặn, việc theo dõi, cảnh báo, đề xuất, vết. Một file SQLite, không gói ngoài (Node >= 22.13).
+// Kho trên máy: tri thức, điều đã dặn, việc theo dõi, cảnh báo, đề xuất, vết. Một file SQLite, không gói ngoài (Node >= 22.16).
 import { chmodSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'

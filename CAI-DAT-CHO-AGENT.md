@@ -37,9 +37,9 @@ xcode-select --install
 
 Nhờ người dùng bấm Install trong cửa sổ vừa hiện, rồi báo lại khi xong. Kiểm bằng `git --version`.
 
-## Bước 3. Node.js 22.13 trở lên
+## Bước 3. Node.js 22.16 trở lên
 
-Chỉ làm khi thiếu hoặc bản cũ hơn 22.13. Tải bộ cài chính thức, đối chiếu mã kiểm, rồi mở cho người dùng bấm:
+Chỉ làm khi thiếu hoặc bản cũ hơn 22.16. Tải bộ cài chính thức, đối chiếu mã kiểm, rồi mở cho người dùng bấm:
 
 ```bash
 V=$(curl -fsSL https://nodejs.org/dist/index.tab | awk -F'\t' 'NR>1 && $10!="-" && !x++ {print $1}')
