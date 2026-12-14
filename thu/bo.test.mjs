@@ -3,19 +3,20 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { canhHomQua, canhTrongNgay } from '../ung-dung/canh.mjs'
 import { dong, mo, sinhMatKhau } from '../ung-dung/goi.mjs'
 import { plist } from '../ung-dung/hen-gio.mjs'
 import { boDau, moKho } from '../ung-dung/kho.mjs'
 import { taoMcp } from '../ung-dung/mcp.mjs'
-import { urlHopLe } from '../ung-dung/nha.mjs'
+import { BO, urlHopLe } from '../ung-dung/nha.mjs'
 import { taoNguon } from '../ung-dung/nguon.mjs'
+import { lenhCmd, lenhThat, lichXml, WIN } from '../ung-dung/win.mjs'
 import { catDoan, cheKhoa } from '../quan-tri/nap.mjs'
 import { taoNguonMau } from './nguon-mau.mjs'
 
-const BO = new URL('..', import.meta.url).pathname, KHOA = 'khoa_thu_0123456789'
+const KHOA = 'khoa_thu_0123456789'
 const tam = mkdtempSync(join(process.env.TRO_LY_TAM ?? tmpdir(), 'tro-ly-test-'))
 let mau, url
 before(async () => { mau = taoNguonMau({ khoa: KHOA }); await new Promise((r) => mau.listen(0, '127.0.0.1', r)); url = `http://127.0.0.1:${mau.address().port}/` })
@@ -95,6 +96,24 @@ test('canh hôm qua: bắt đúng thương hiệu sụt và ngày thiếu số',
 
 test('lịch tự chạy là file macOS hợp lệ', { skip: process.platform !== 'darwin' }, () => { const f = join(tam, 'a.plist'); writeFileSync(f, plist('canh', [[10, 5], [12, 5]], { claude: '/a & b/claude' })); assert.equal(spawnSync('plutil', ['-lint', f]).status, 0) })
 
+// Mẫu file .cmd do npm tạo ra.
+const CMD_NPM = (dich) => `@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n\r\nIF EXIST "%dp0%\\node.exe" (\r\n  SET "_prog=%dp0%\\node.exe"\r\n) ELSE (\r\n  SET "_prog=node"\r\n)\r\n\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\${dich}" %*\r\n`
+test('Windows: file .cmd của npm được gọi thẳng, không qua cmd', () => {
+  const d = mkdtempSync(join(tam, 'npm-')), f = join(d, 'codex.cmd'); writeFileSync(f, CMD_NPM('node_modules\\@openai\\codex\\bin\\codex.js')); assert.deepEqual(lenhThat(f), [process.execPath, [join(d, 'node_modules/@openai/codex/bin/codex.js')]])
+  writeFileSync(f, '"%dp0%\\node_modules\\a\\claude.exe"   %*\r\n'); assert.deepEqual(lenhThat(f), [join(d, 'node_modules/a/claude.exe'), []]); assert.deepEqual(lenhThat('/x/claude'), ['/x/claude', []]); writeFileSync(f, 'echo'); assert.throws(() => lenhThat(f), /Cài lại/)
+})
+
+test('Windows: lệnh tro-ly không vỡ khi tên tài khoản có dấu', () => {
+  const c = lenhCmd('C:\\Program Files\\nodejs\\node.exe', 'C:\\Users\\Hải 100%\\tro-ly\\lenh.mjs', 'C:\\Users\\Hải 100%'); assert.equal(c, '@echo off\r\n"C:\\Program Files\\nodejs\\node.exe" "%USERPROFILE%\\tro-ly\\lenh.mjs" %*\r\n')
+  assert.match(lenhCmd('D:\\Mã\\node.exe', 'D:\\a.mjs', 'C:\\Users\\A'), /chcp 65001/)
+})
+
+test('Windows: lịch tự chạy đủ giờ, chạy bù, không đòi quyền quản trị', () => {
+  const x = lichXml('canh', [[10, 5], [22, 5]], { sid: 'S-1-5-21-1', node: 'C:\\a & b\\node.exe', bo: 'C:\\Users\\Hải\\tro-ly\\', nha: 'C:\\Users\\Hải\\.tro-ly', he: 'C:\\Windows\\System32' })
+  assert.equal(x.match(/<CalendarTrigger>/g).length, 2); for (const c of ['T10:05:00', 'T22:05:00', '<StartWhenAvailable>true', 'LeastPrivilege', 'InteractiveToken', '"C:\\a &amp; b\\node.exe" "C:\\Users\\Hải\\tro-ly\\ung-dung\\lenh.mjs" canh --tu-chay "--nha=C:\\Users\\Hải\\.tro-ly"']) assert.ok(x.includes(c), c)
+  if (process.platform === 'darwin') { const f = join(tam, 'l.xml'); writeFileSync(f, `\ufeff${x}`, 'utf16le'); const r = spawnSync('xmllint', ['--noout', f], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr) }
+})
+
 test('nạp: cắt theo tiêu đề, che khoá, bỏ dấu', () => {
   const d = catDoan('# Sổ\nmở đầu dài hơn hai mươi ký tự\n## Huỷ\nĐơn huỷ tính sau khi đối soát xong\n```\n# không phải tiêu đề trong mã\n```', 'Sổ')
   assert.deepEqual(d.map((x) => x[0]), ['Sổ', 'Sổ › Huỷ']); assert.ok(catDoan(`# A\n${'x'.repeat(9000)}`, 'A').every(([, x]) => x.length <= 3500))
@@ -104,8 +123,10 @@ test('nạp: cắt theo tiêu đề, che khoá, bỏ dấu', () => {
 // Đi trọn đường của người quản trị và người dùng: đóng gói → cài → hỏi → bản tin → cập nhật.
 test('trọn vòng: đóng gói, cài bằng mật khẩu, MCP stdio, bản tin, cập nhật', async () => {
   const nha = join(tam, 'nha'), bin = join(tam, 'bin'), gia = join(tam, 'gia'), tt = join(tam, 'tt'); for (const d of [gia, join(tt, 'luat'), join(tt, 'lich_su')]) mkdirSync(d, { recursive: true })
-  writeFileSync(join(tt, 'luat/a.md'), '# Luật\n## Doanh số\nDoanh số là GMV trước huỷ, luật bản một.'); writeFileSync(join(gia, 'claude'), '#!/bin/sh\necho "{\\"type\\":\\"result\\",\\"result\\":\\"HẾT LƯỢT\\",\\"is_error\\":true}"\n'); chmodSync(join(gia, 'claude'), 0o755)
-  const env = { ...process.env, TRO_LY_QT: join(tam, 'qt'), TRO_LY_NHA: nha, TRO_LY_BIN: bin, TRO_LY_IM_LANG: '1', PATH: `${gia}:${bin}:/usr/bin:/bin` }
+  writeFileSync(join(tt, 'luat/a.md'), '# Luật\n## Doanh số\nDoanh số là GMV trước huỷ, luật bản một.'); const HET = '{"type":"result","result":"HẾT LƯỢT","is_error":true}'
+  if (WIN) { writeFileSync(join(gia, 'claude.cmd'), CMD_NPM('cli.js')); writeFileSync(join(gia, 'cli.js'), `console.log(${JSON.stringify(HET)})`) } else { writeFileSync(join(gia, 'claude'), '#!/bin/sh\necho "{\\"type\\":\\"result\\",\\"result\\":\\"HẾT LƯỢT\\",\\"is_error\\":true}"\n'); chmodSync(join(gia, 'claude'), 0o755) }
+  const goc = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== 'PATH'))
+  const env = { ...goc, TRO_LY_QT: join(tam, 'qt'), TRO_LY_NHA: nha, TRO_LY_BIN: bin, TRO_LY_IM_LANG: '1', PATH: [gia, bin, '/usr/bin', '/bin'].join(delimiter) }
   const chay = (f, a, input) => new Promise((x) => { const p = spawn(process.execPath, [join(BO, f), ...a], { env, cwd: tam }); let o = ''; p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (o += d)); p.on('close', (ma) => x({ ma, o })); p.stdin.end(input ?? '') })
   const mauMo = taoNguonMau({ khoa: '*' }); await new Promise((r) => mauMo.listen(0, '127.0.0.1', r)); const u = `http://127.0.0.1:${mauMo.address().port}/`
   try {
@@ -113,7 +134,7 @@ test('trọn vòng: đóng gói, cài bằng mật khẩu, MCP stdio, bản tin,
     assert.ok(!readFileSync(join(tam, 'qt/so.json'), 'utf8').includes(mk)); const goi = join(tam, 'nguyen-do-an.goi')
     const sai = await chay('cai-dat.mjs', [goi], 'sai\n'); assert.equal(sai.ma, 1); assert.match(sai.o, /Mật khẩu không đúng/); assert.ok(!existsSync(nha))
     const c = await chay('cai-dat.mjs', [goi], `${mk}\n`); assert.equal(c.ma, 0, c.o); assert.match(c.o, /nối được/); assert.ok(!c.o.includes(mk))
-    for (const f of ['cau-hinh.json', 'tro-ly.db']) assert.equal(statSync(join(nha, f)).mode & 0o777, 0o600, f); assert.equal(statSync(nha).mode & 0o777, 0o700)
+    if (WIN) assert.match(readFileSync(join(bin, 'tro-ly.cmd'), 'utf8'), /lenh\.mjs" %\*/); else for (const f of ['cau-hinh.json', 'tro-ly.db']) assert.equal(statSync(join(nha, f)).mode & 0o777, 0o600, f); if (!WIN) assert.equal(statSync(nha).mode & 0o777, 0o700)
     const m = await chay('ung-dung/mcp.mjs', [], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })}\nhỏng\n${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'bat_dau' } })}\n`)
     const ra = m.o.trim().split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l)); assert.equal(ra.length, 3, m.o); assert.match(ra.find((x) => x.id === 2).result.content[0].text, /Nguyễn Đỗ An[\s\S]*luật bản một/)
     const b = await chay('ung-dung/lenh.mjs', ['ban-tin']); assert.equal(b.ma, 0, b.o); assert.match(b.o, /AI chưa viết được bản tin[\s\S]*canh số/)

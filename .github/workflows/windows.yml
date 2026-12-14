@@ -1,0 +1,29 @@
+# Cài và chạy thử trên máy Windows thật, dùng số giả. Không có khoá hay số liệu nào ở đây.
+name: Windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  thu:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        node: ['22.13.0', '24']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: Cài Claude Code bằng bộ cài chính thức
+        run: irm https://claude.ai/install.ps1 | iex
+      - name: Cài, hỏi mật khẩu, hẹn giờ, thông báo, gỡ
+        run: node thu/windows-that.mjs

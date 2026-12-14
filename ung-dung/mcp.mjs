@@ -1,8 +1,8 @@
 // MCP server chạy ngay trên máy người dùng (stdio). 5 công cụ tri thức tại chỗ + chuyển tiếp công cụ số liệu chỉ đọc.
 // TRO_LY_CHE_DO=chi-doc (bản tin tự chạy): không có công cụ nào ghi được, dù AI có muốn.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { gioVN, LOAI, moKho } from './kho.mjs'
 import { docCauHinh, DUONG_KHO, urlHopLe } from './nha.mjs'
 import { taoNguon } from './nguon.mjs'
@@ -123,7 +123,8 @@ export function taoMcp({ kho, nguon, ten, chiDoc = false }) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// So đường dẫn thật: trên Windows cùng một file có thể viết c: hoặc C:, hoặc tên thư mục rút gọn.
+if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) {
   let xuLy
   try {
     const c = docCauHinh(), kho = moKho(DUONG_KHO); kho.don()

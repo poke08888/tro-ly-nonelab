@@ -10,7 +10,9 @@ Repo này chỉ có chương trình, không có số liệu hay mật khẩu.
 - [Node.js](https://nodejs.org) bản LTS, từ 22.13 trở lên.
 - [Claude Code](https://code.claude.com/docs) đăng nhập bằng gói Claude của bạn. Codex cũng dùng được.
 
-## Cài (khoảng 5 phút)
+Muốn nhờ Claude hoặc Codex cài giúp thì đưa nó file [CAI-DAT-CHO-AGENT.md](CAI-DAT-CHO-AGENT.md) (máy Mac) hoặc [CAI-DAT-CHO-AGENT-WIN.md](CAI-DAT-CHO-AGENT-WIN.md) (Windows).
+
+## Cài trên máy Mac (khoảng 5 phút)
 
 ```bash
 cd ~
@@ -22,7 +24,22 @@ tro-ly                                       # bắt đầu hỏi
 
 Để repo ngay trong thư mục nhà như trên. Nằm trong Desktop, Documents hay Downloads thì macOS có thể chặn bản tin tự chạy.
 
-Lần đầu mở, Claude Code hỏi có tin thư mục này không: chọn có.
+## Cài trên Windows 10, 11 (khoảng 10 phút)
+
+Cần thêm [Git](https://git-scm.com/downloads/win). Mở PowerShell bình thường, không phải bản quản trị, và không dùng WSL:
+
+```powershell
+cd $HOME
+git clone https://github.com/poke08888/tro-ly-nonelab.git
+cd tro-ly-nonelab
+node cai-dat.mjs "$HOME\Downloads\ten-ban.goi"     # nhập mật khẩu riêng khi được hỏi
+```
+
+Mở cửa sổ PowerShell mới rồi gõ `tro-ly`.
+
+## Lần đầu mở
+
+Claude Code hỏi có tin thư mục này không: chọn có.
 
 ## Hỏi thế nào
 
@@ -36,9 +53,9 @@ Trả lời sai hoặc chưa đúng ý thì nói thẳng: "sai rồi, tính theo
 
 Mỗi con số có mã vết dạng `v123`. Thấy số lạ thì gõ `tro-ly vet v123` để xem câu tra phía sau.
 
-## Để nó tự làm việc mỗi ngày (máy Mac)
+## Để nó tự làm việc mỗi ngày
 
-```bash
+```
 tro-ly hen-gio bat 7:30
 ```
 
@@ -46,6 +63,8 @@ tro-ly hen-gio bat 7:30
 - **Canh số**: từ 10 giờ tới 22 giờ, 2 giờ một lần. Chỉ báo khi một thương hiệu lệch từ 40% và từ 20 triệu đồng trở lên so với cùng giờ hôm qua. Phần này không dùng AI nên không tốn lượt.
 
 Khi tự chạy, trợ lý chỉ được đọc. Nó không ghi nhớ thêm, không sửa file nào khác, không gửi gì đi. Bản tin dùng lượt trong gói Claude của bạn. Tắt bằng `tro-ly hen-gio tat`.
+
+Máy ngủ lúc tới giờ thì chạy bù khi mở lại. Trên Windows bạn phải đang đăng nhập.
 
 ## Bạn nắm toàn bộ trí nhớ của nó
 
@@ -65,17 +84,17 @@ Khi tự chạy, trợ lý chỉ được đọc. Nó không ghi nhớ thêm, kh
 - **Trên máy bạn** (`~/.tro-ly`): tri thức công ty, điều đã dặn, nhật ký tra cứu 90 ngày, khoá riêng.
 - **Cần mạng**: lấy số mới từ quanly, và AI (Claude hoặc Codex). Câu hỏi cùng số liệu liên quan được gửi tới nhà cung cấp AI bạn chọn.
 - Chỉ đọc: trợ lý không sửa được số, đơn hàng hay quảng cáo, và không xem được thông tin cá nhân của người mua.
-- Trên máy có tài liệu công ty, nên bật FileVault và khoá màn hình. Mất máy hoặc lộ mật khẩu thì báo ngay để khoá.
+- Trên máy có tài liệu công ty, nên bật mã hoá ổ đĩa (FileVault trên Mac, BitLocker hoặc mã hoá thiết bị trên Windows) và khoá màn hình. Mất máy hoặc lộ mật khẩu thì báo ngay để khoá.
 
 ## Khi gặp lỗi
 
 | Thấy gì | Làm gì |
 |---|---|
-| `node: command not found` | Cài Node.js, mở lại Terminal |
-| `tro-ly: command not found` | Chạy dòng `export PATH…` mà bước cài đã in ra, mở lại Terminal |
+| Máy không nhận ra lệnh `node` | Cài Node.js, mở lại cửa sổ lệnh |
+| Máy không nhận ra lệnh `tro-ly` | Mac: chạy dòng `export PATH…` mà bước cài đã in ra, mở lại Terminal. Windows: mở cửa sổ PowerShell mới |
 | "Mật khẩu không đúng" | Chép lại đủ 5 nhóm ký tự, kể cả dấu gạch |
 | "Khoá của bạn không còn hiệu lực" | Xin gói mới rồi chạy lại `node cai-dat.mjs` |
-| Máy Windows | Hỏi đáp chạy được theo thiết kế nhưng chưa thử trên máy thật. Chưa có hẹn giờ |
+| Windows báo không cho tự chạy | Phần mềm diệt virus có thể đang chặn. Hỏi đáp vẫn dùng được, bản tin thì tự gõ `tro-ly ban-tin` |
 
 Gỡ: chạy `tro-ly hen-gio tat`, rồi xoá thư mục repo và `~/.tro-ly`.
 

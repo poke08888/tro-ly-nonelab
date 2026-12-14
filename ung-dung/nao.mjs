@@ -4,10 +4,11 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { BO, NHA } from './nha.mjs'
+import { bao, lenhThat, WIN } from './win.mjs'
 
 export function timNao() {
-  const noi = [...(process.env.PATH ?? '').split(delimiter), join(homedir(), '.local/bin'), '/opt/homebrew/bin', '/usr/local/bin']
-  const duoi = process.platform === 'win32' ? ['.exe', '.cmd'] : ['']
+  const noi = [...(process.env.PATH ?? '').split(delimiter), join(homedir(), '.local/bin'), ...(WIN ? [join(process.env.APPDATA ?? '', 'npm'), join(process.env.LOCALAPPDATA ?? '', 'Microsoft\\WinGet\\Links')] : ['/opt/homebrew/bin', '/usr/local/bin'])]
+  const duoi = WIN ? ['.exe', '.cmd'] : ['']
   const tim = (t) => noi.filter(Boolean).flatMap((d) => duoi.map((x) => join(d, t + x))).find(existsSync) ?? null
   return { claude: tim('claude'), codex: tim('codex') }
 }
@@ -26,7 +27,7 @@ export function chayNao(c, cau, { hanMs = 15 * 60_000, model = 'opus', nha = NHA
   }
   if (!lenh) return Promise.reject(new Error(`Không thấy ${c.nao} trên máy. Chạy lại: node cai-dat.mjs`))
   return new Promise((xong, hong) => {
-    const p = spawn(lenh, a, { cwd: BO, stdio: ['ignore', 'pipe', 'pipe'], timeout: hanMs }); let b = '', l = ''
+    const [f, dau] = lenhThat(lenh), p = spawn(f, [...dau, ...a], { cwd: BO, stdio: ['ignore', 'pipe', 'pipe'], timeout: hanMs, windowsHide: true }); let b = '', l = ''
     p.stdout.on('data', (d) => (b += d)); p.stderr.on('data', (d) => (l += d)); p.on('error', hong)
     p.on('close', (ma) => {
       try {
@@ -41,6 +42,8 @@ export function chayNao(c, cau, { hanMs = 15 * 60_000, model = 'opus', nha = NHA
 
 /** Thông báo trên máy. Nội dung truyền thành tham số, không ghép vào câu lệnh. */
 export function thongBao(tieuDe, nd) {
-  if (process.env.TRO_LY_IM_LANG || process.platform !== 'darwin') return
+  if (process.env.TRO_LY_IM_LANG) return
+  if (WIN) return void bao(tieuDe, nd.slice(0, 230))
+  if (process.platform !== 'darwin') return
   spawnSync('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title (item 2 of argv)', '-e', 'end run', nd.slice(0, 230), tieuDe])
 }

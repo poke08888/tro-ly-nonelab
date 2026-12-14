@@ -10,6 +10,7 @@ import { gioVN, moKho, ngayVN } from './kho.mjs'
 import { chayNao, thongBao, timNao } from './nao.mjs'
 import { BO, docCauHinh, DUONG_KHO, ghiCauHinh, urlHopLe } from './nha.mjs'
 import { taoNguon } from './nguon.mjs'
+import { ghiNhatKy, lenhThat, WIN } from './win.mjs'
 
 const HD = `tro-ly                      mở trò chuyện
 tro-ly codex                mở bằng Codex
@@ -24,9 +25,10 @@ tro-ly cap-nhat [file]      lấy chương trình và tri thức mới
 tro-ly kiem-tra             kiểm máy này đã sẵn sàng chưa`
 
 const [lenh = '', ...a] = process.argv.slice(2)
+if (WIN && a.includes('--tu-chay')) ghiNhatKy(lenh)
 const moTroChuyen = (c, nao, them) => {
   const p = c.duong?.[nao] ?? timNao()[nao]; if (!p) throw new Error(`Chưa thấy ${nao} trên máy này.`)
-  spawn(p, them, { cwd: BO, stdio: 'inherit' }).on('close', (m) => process.exit(m ?? 0))
+  const [f, dau] = lenhThat(p); spawn(f, [...dau, ...them], { cwd: BO, stdio: 'inherit' }).on('close', (m) => process.exit(m ?? 0))
 }
 
 async function capNhat(c, kho, f) {

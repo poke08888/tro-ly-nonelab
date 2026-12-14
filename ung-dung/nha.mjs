@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const BO = fileURLToPath(new URL('..', import.meta.url))
-export const NHA = process.env.TRO_LY_NHA || join(homedir(), '.tro-ly')
+// --nha=… chỉ dùng cho lịch tự chạy trên Windows, vì lịch ở đó không đặt được biến môi trường.
+export const NHA = process.argv.find((x) => x.startsWith('--nha='))?.slice(6) || process.env.TRO_LY_NHA || join(homedir(), '.tro-ly')
 const CH = join(NHA, 'cau-hinh.json')
 export const DUONG_KHO = join(NHA, 'tro-ly.db')
 

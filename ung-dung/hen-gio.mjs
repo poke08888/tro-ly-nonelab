@@ -1,9 +1,10 @@
-// Hẹn giờ trên macOS bằng launchd: máy ngủ lúc tới giờ thì chạy ngay khi mở máy lại.
+// Hẹn giờ: macOS bằng launchd, Windows bằng Task Scheduler (win.mjs). Máy ngủ lúc tới giờ thì chạy ngay khi mở máy lại.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { BO, NHA } from './nha.mjs'
+import * as win from './win.mjs'
 
 const CHO = join(homedir(), 'Library/LaunchAgents')
 const nhan = (v) => `asia.nonelab.tro-ly.${v}`, file = (v) => join(CHO, `${nhan(v)}.plist`)
@@ -25,14 +26,15 @@ export function plist(viec, gio, duong = {}) {
 `
 }
 const dich = () => `gui/${process.getuid()}`
-function canMac() { if (process.platform !== 'darwin') throw new Error('Hẹn giờ hiện chỉ có trên máy Mac. Máy khác: tự gõ "tro-ly ban-tin" khi cần.') }
+function canMac() { if (process.platform !== 'darwin') throw new Error('Hẹn giờ chỉ có trên máy Mac và Windows. Máy khác: tự gõ "tro-ly ban-tin" khi cần.') }
 
-export function tat() { canMac(); for (const v of ['ban-tin', 'canh']) { spawnSync('launchctl', ['bootout', `${dich()}/${nhan(v)}`]); if (existsSync(file(v))) rmSync(file(v)) } }
+export function tat() { if (win.WIN) return win.tat(['ban-tin', 'canh']); canMac(); for (const v of ['ban-tin', 'canh']) { spawnSync('launchctl', ['bootout', `${dich()}/${nhan(v)}`]); if (existsSync(file(v))) rmSync(file(v)) } }
 export function bat(gioSang, duong) {
-  canMac()
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(gioSang); if (!m) throw new Error('Giờ phải dạng 7:30')
-  tat(); mkdirSync(CHO, { recursive: true })
-  for (const [v, g] of [['ban-tin', [[+m[1], +m[2]]]], ['canh', [10, 12, 14, 16, 18, 20, 22].map((h) => [h, 5])]]) {
+  const lich = [['ban-tin', [[+m[1], +m[2]]]], ['canh', [10, 12, 14, 16, 18, 20, 22].map((h) => [h, 5])]]
+  if (win.WIN) return win.bat(lich)
+  canMac(); tat(); mkdirSync(CHO, { recursive: true })
+  for (const [v, g] of lich) {
     writeFileSync(file(v), plist(v, g, duong))
     const r = spawnSync('launchctl', ['bootstrap', dich(), file(v)], { encoding: 'utf8' }); if (r.status) throw new Error(`macOS chưa nhận lịch: ${r.stderr.trim()}`)
   }
